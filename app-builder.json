@@ -1,0 +1,35 @@
+{
+  "package_name": "diablo-zero",
+  "version": "1.0.0",
+  "app_name": "Diablo Zero",
+  "bin_name": "diablo-zero",
+  "description": "Diablo and Hellfire on the Cardputer Zero panel",
+  "runtime": "native",
+  "caps": ["keyboard"],
+  "store": {
+    "summary": "Diablo on the Cardputer Zero panel, at exactly half scale",
+    "description": "DevilutionX on the Cardputer Zero's 320x170 panel. The game draws 640x340, exactly half the panel, so the pixels are sharp and the text reads. The bottom bar is one row: health, the belt and mana.\n\n**Game data is not included.** Copy DIABDAT.MPQ from a retail, GOG or Steam Diablo to ~/Games/Diablo, or the free shareware spawn.mpq. Over SSH: `scp DIABDAT.MPQ <user>@<device>:Games/Diablo/`. The app shows a notice and stops if the file is missing.\n\nA mouse is needed: plug one into the USB-A port, or pair it in Settings > Bluetooth. On the first start allow Direct keyboard, so the game reads the keys and the mouse.\n\nSource: https://github.com/jmas/diablo-zero",
+    "categories": ["Games"],
+    "license": "LicenseRef-Sustainable-Use-1.0",
+    "source_repo": "https://github.com/jmas/diablo-zero",
+    "icon": "packaging/diablo/diablo-256.png",
+    "screenshots": [
+      "store/screenshots/town.png",
+      "store/screenshots/inventory.png",
+      "store/screenshots/menu.png"
+    ],
+    "share_code": "D1Z0",
+    "author": {
+      "display_name": "jmas"
+    },
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": false,
+      "additional_hardware": false,
+      "background_service": false,
+      "external_display": false
+    }
+  }
+}

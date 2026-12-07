@@ -7,8 +7,8 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:-$here/out}
-work=${DIABLO_WORK:-$here/.work}
+out=${1:-$here/../../out}
+work=${DIABLO_WORK:-$here/../../.work}
 mkdir -p "$work" "$out"
 
 # 1.5.5, the last release.
@@ -22,7 +22,7 @@ if [ ! -d "$repo/.git" ]; then
 	git -C "$repo" checkout -q FETCH_HEAD
 fi
 
-patch=$here/port/0001-gh0st.patch
+patch=$here/../../port/0001-gh0st.patch
 if git -C "$repo" apply --reverse --check "$patch" 2>/dev/null; then
 	echo "patch already applied"
 else
@@ -70,11 +70,11 @@ docker run --rm --platform linux/arm64 \
 '
 
 cp "$work/devilutionx.mpq" "$out/devilutionx.mpq"
-cp "$here/port/gh0st-diablo" "$out/gh0st-diablo"
-cp "$here/port/diablo.desktop" "$out/diablo.desktop"
-cp "$here/port/diablo.png" "$out/diablo.png"
-cp "$here/port/diablo.ini" "$out/diablo.ini"
-chmod 755 "$out/gh0st-diablo"
+cp "$here/diablo-zero" "$out/diablo-zero"
+cp "$here/diablo.desktop" "$out/diablo.desktop"
+cp "$here/diablo-256.png" "$out/diablo.png"
+cp "$here/diablo.ini" "$out/diablo.ini"
+chmod 755 "$out/diablo-zero"
 
 echo
 echo "Built into $out"

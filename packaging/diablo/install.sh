@@ -3,8 +3,9 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
+out=${1:-$(cd "$here/../.." && pwd)/out}
 
-[ -x "$here/out/devilutionx" ] || {
+[ -x "$out/devilutionx" ] || {
 	echo "run build.sh first" >&2
 	exit 1
 }
@@ -14,16 +15,16 @@ if ! dpkg -s libsdl2-2.0-0 >/dev/null 2>&1; then
 	exit 1
 fi
 
-sudo install -d /usr/lib/gh0st/diablo
-sudo install -m 755 "$here/out/devilutionx" /usr/lib/gh0st/diablo/
-sudo install -m 644 "$here/out/devilutionx.mpq" /usr/lib/gh0st/diablo/
-sudo install -m 644 "$here/out/diablo.ini" /usr/lib/gh0st/diablo/
-sudo install -m 755 "$here/out/gh0st-diablo" /usr/bin/gh0st-diablo
+sudo install -d /usr/lib/diablo-zero
+sudo install -m 755 "$out/devilutionx" /usr/lib/diablo-zero/
+sudo install -m 644 "$out/devilutionx.mpq" /usr/lib/diablo-zero/
+sudo install -m 644 "$out/diablo.ini" /usr/lib/diablo-zero/
+sudo install -m 755 "$out/diablo-zero" /usr/bin/diablo-zero
 
 sudo install -d /usr/share/APPLaunch/applications /usr/share/APPLaunch/share/images
-sudo install -m 644 "$here/out/diablo.desktop" \
+sudo install -m 644 "$out/diablo.desktop" \
 	/usr/share/APPLaunch/applications/diablo.desktop
-sudo install -m 644 "$here/out/diablo.png" \
+sudo install -m 644 "$out/diablo.png" \
 	/usr/share/APPLaunch/share/images/diablo.png
 
 if ! ls "$HOME/Games/Diablo"/*.mpq "$HOME/.local/share/gh0st-diablo"/*.mpq >/dev/null 2>&1; then

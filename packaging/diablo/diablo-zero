@@ -4,10 +4,10 @@
 # The game data is the user's: DIABDAT.MPQ from a retail or GOG install, or
 # the free shareware spawn.mpq, in ~/Games/Diablo or the app's own folder.
 
-lib=/usr/lib/gh0st/diablo
+lib=/usr/lib/diablo-zero
 game=${GH0ST_DIABLO_DIR:-}
 if [ -z "$game" ]; then
-	for d in "$HOME/Games/Diablo" "$HOME/.local/share/gh0st/diablo"; do
+	for d in "$HOME/Games/Diablo" "$HOME/.local/share/gh0st-diablo"; do
 		for f in DIABDAT.MPQ diabdat.mpq spawn.mpq; do
 			if [ -f "$d/$f" ]; then game=$d; break 2; fi
 		done

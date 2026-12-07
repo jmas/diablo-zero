@@ -2,8 +2,8 @@
 Type=Application
 Name=Diablo
 Comment=Diablo and Hellfire, on the panel
-Exec=/usr/bin/gh0st-diablo
-TryExec=/usr/bin/gh0st-diablo
+Exec=/usr/bin/diablo-zero
+TryExec=/usr/bin/diablo-zero
 Icon=share/images/diablo.png
 Terminal=false
 X-Gh0st-Permissions=keyboard
