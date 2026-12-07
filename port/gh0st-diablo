@@ -1,0 +1,43 @@
+#!/bin/bash
+# Diablo on the CardputerZero: DevilutionX on the panel.
+#
+# The game data is the user's: DIABDAT.MPQ from a retail or GOG install, or
+# the free shareware spawn.mpq, in ~/Games/Diablo or the app's own folder.
+
+lib=/usr/lib/gh0st/diablo
+game=${GH0ST_DIABLO_DIR:-}
+if [ -z "$game" ]; then
+	for d in "$HOME/Games/Diablo" "$HOME/.local/share/gh0st/diablo"; do
+		for f in DIABDAT.MPQ diabdat.mpq spawn.mpq; do
+			if [ -f "$d/$f" ]; then game=$d; break 2; fi
+		done
+	done
+fi
+
+if [ -z "$game" ]; then
+	n=$HOME/.local/state/gh0st/notify
+	mkdir -p "$n" 2>/dev/null || true
+	printf 'title=Diablo needs game data\nbody=Put DIABDAT.MPQ in ~/Games/Diablo\ntime=%s\ntone=warning\n' "$(date +%s)" \
+		> "$n/diablo.no-data.tmp" 2>/dev/null || true
+	mv "$n/diablo.no-data.tmp" "$n/diablo.no-data" 2>/dev/null || true
+	exit 1
+fi
+
+# The keys and mice are the game's, through the Direct keyboard grant. Tell
+# the shell, so it stops drawing its cursor and keeps the screen on.
+if [ -n "$GH0ST_SHELL_FD" ]; then
+	printf 'hello\t5' >&"$GH0ST_SHELL_FD" 2>/dev/null || true
+	printf 'awake\t1' >&"$GH0ST_SHELL_FD" 2>/dev/null || true
+	printf 'mouse\t1' >&"$GH0ST_SHELL_FD" 2>/dev/null || true
+fi
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}/gh0st/diablo
+saves=${XDG_DATA_HOME:-$HOME/.local/share}/gh0st/diablo
+mkdir -p "$config" "$saves" 2>/dev/null || true
+
+# The settings this panel needs, written once. A player's later changes to the
+# game's own menu stay.
+[ -f "$config/diablo.ini" ] || cp "$lib/diablo.ini" "$config/diablo.ini" 2>/dev/null || true
+
+cd "$lib" || exit 1
+exec ./devilutionx --data-dir "$game" --save-dir "$saves" --config-dir "$config" "$@"

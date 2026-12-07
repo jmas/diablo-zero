@@ -1,0 +1,1058 @@
+diff --git a/CMake/Platforms.cmake b/CMake/Platforms.cmake
+index ea02624f..6931cab0 100644
+--- a/CMake/Platforms.cmake
++++ b/CMake/Platforms.cmake
+@@ -31,6 +31,8 @@ elseif(TARGET_PLATFORM STREQUAL "miyoo_mini")
+   include(platforms/miyoo_mini)
+ elseif(TARGET_PLATFORM STREQUAL "windowsXP")
+   include(platforms/windowsXP)
++elseif(TARGET_PLATFORM STREQUAL "gh0st")
++  include(platforms/gh0st)
+ elseif(WIN32)
+   include(platforms/windows)
+ endif()
+diff --git a/CMake/platforms/gh0st.cmake b/CMake/platforms/gh0st.cmake
+new file mode 100644
+index 00000000..1f81b35e
+--- /dev/null
++++ b/CMake/platforms/gh0st.cmake
+@@ -0,0 +1,13 @@
++# CardputerZero: a 320x170 SPI panel, an evdev keyboard, no X, no KMS.
++# platform/gh0st scales the 640x480 screen onto the panel and feeds SDL
++# the device keys and mice.
++
++set(GH0ST ON)
++add_definitions(-DGH0ST)
++
++# Single player only: the device has no use for asio or ZeroTier at 512 MB.
++set(NONET ON)
++set(PREFILL_PLAYER_NAME ON)
++
++# 44.1 kHz keeps the retail music and the shareware voices as they are.
++set(DEFAULT_AUDIO_SAMPLE_RATE 44100)
+diff --git a/Source/CMakeLists.txt b/Source/CMakeLists.txt
+index a51fc12f..54fd2c30 100644
+--- a/Source/CMakeLists.txt
++++ b/Source/CMakeLists.txt
+@@ -187,6 +187,12 @@ if(IOS)
+   list(APPEND libdevilutionx_SRCS platform/ios/ios_paths.m)
+ endif()
+ 
++if(GH0ST)
++  list(APPEND libdevilutionx_SRCS
++    platform/gh0st/gh0st_input.cpp
++    platform/gh0st/gh0st_present.cpp)
++endif()
++
+ if(USE_SDL1)
+   list(APPEND libdevilutionx_SRCS utils/sdl2_to_1_2_backports.cpp)
+   if(APPLE)
+diff --git a/Source/DiabloUI/hero/selhero.cpp b/Source/DiabloUI/hero/selhero.cpp
+index b56db8ed..7204f743 100644
+--- a/Source/DiabloUI/hero/selhero.cpp
++++ b/Source/DiabloUI/hero/selhero.cpp
+@@ -147,11 +147,13 @@ bool SelheroListDeleteYesNo()
+ void SelheroListSelect(int value)
+ {
+ 	const Point uiPosition = GetUIRectangle().position;
++	// A 340 row screen has less room below the portrait.
++	const int smallY = IsSmallScreen() ? -75 : 0;
+ 
+ 	if (static_cast<std::size_t>(value) == selhero_SaveCount) {
+ 		vecSelDlgItems.clear();
+ 
+-		SDL_Rect rect1 = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211), 365, 33 };
++		SDL_Rect rect1 = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211 + smallY), 365, 33 };
+ 		vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Choose Class").data(), rect1, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
+ 
+ 		vecSelHeroDlgItems.clear();
+@@ -171,12 +173,12 @@ void SelheroListSelect(int value)
+ 		if (vecSelHeroDlgItems.size() > 4)
+ 			itemH = 26;
+ 		int itemY = 246 + (176 - vecSelHeroDlgItems.size() * itemH) / 2;
+-		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, vecSelHeroDlgItems.size(), uiPosition.x + 264, (uiPosition.y + itemY), 320, itemH, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
++		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, vecSelHeroDlgItems.size(), uiPosition.x + 264, (uiPosition.y + itemY + smallY), 320, itemH, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+ 
+-		SDL_Rect rect2 = { (Sint16)(uiPosition.x + 279), (Sint16)(uiPosition.y + 429), 140, 35 };
++		SDL_Rect rect2 = { (Sint16)(uiPosition.x + 279), (Sint16)(uiPosition.y + 429 + smallY), 140, 35 };
+ 		vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("OK"), &UiFocusNavigationSelect, rect2, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
+ 
+-		SDL_Rect rect3 = { (Sint16)(uiPosition.x + 429), (Sint16)(uiPosition.y + 429), 144, 35 };
++		SDL_Rect rect3 = { (Sint16)(uiPosition.x + 429), (Sint16)(uiPosition.y + 429 + smallY), 144, 35 };
+ 		vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("Cancel"), &UiFocusNavigationEsc, rect3, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
+ 
+ 		UiInitList(SelheroClassSelectorFocus, SelheroClassSelectorSelect, SelheroClassSelectorEsc, vecSelDlgItems, true);
+@@ -191,18 +193,18 @@ void SelheroListSelect(int value)
+ 	if (selhero_heroInfo.hassaved) {
+ 		vecSelDlgItems.clear();
+ 
+-		SDL_Rect rect1 = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211), 365, 33 };
++		SDL_Rect rect1 = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211 + smallY), 365, 33 };
+ 		vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Save File Exists").data(), rect1, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
+ 
+ 		vecSelHeroDlgItems.clear();
+ 		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("Load Game"), 0));
+ 		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("New Game"), 1));
+-		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, vecSelHeroDlgItems.size(), uiPosition.x + 265, (uiPosition.y + 285), 320, 33, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
++		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, vecSelHeroDlgItems.size(), uiPosition.x + 265, (uiPosition.y + 285 + smallY), 320, 33, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+ 
+-		SDL_Rect rect2 = { (Sint16)(uiPosition.x + 279), (Sint16)(uiPosition.y + 427), 140, 35 };
++		SDL_Rect rect2 = { (Sint16)(uiPosition.x + 279), (Sint16)(uiPosition.y + 427 + smallY), 140, 35 };
+ 		vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("OK"), &UiFocusNavigationSelect, rect2, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
+ 
+-		SDL_Rect rect3 = { (Sint16)(uiPosition.x + 429), (Sint16)(uiPosition.y + 427), 144, 35 };
++		SDL_Rect rect3 = { (Sint16)(uiPosition.x + 429), (Sint16)(uiPosition.y + 427 + smallY), 144, 35 };
+ 		vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("Cancel"), &UiFocusNavigationEsc, rect3, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
+ 
+ 		UiInitList(SelheroLoadFocus, SelheroLoadSelect, selhero_List_Init, vecSelDlgItems, true);
+diff --git a/Source/DiabloUI/mainmenu.cpp b/Source/DiabloUI/mainmenu.cpp
+index 2bcdf0f2..78310468 100644
+--- a/Source/DiabloUI/mainmenu.cpp
++++ b/Source/DiabloUI/mainmenu.cpp
+@@ -62,7 +62,11 @@ void MainmenuLoad(const char *name)
+ 		vecMainMenuDialog.push_back(std::make_unique<UiArtText>(_("Shareware").data(), rect1, UiFlags::FontSize30 | UiFlags::ColorUiSilver | UiFlags::AlignCenter, 8));
+ 	}
+ 
+-	vecMainMenuDialog.push_back(std::make_unique<UiList>(vecMenuItems, vecMenuItems.size(), uiPosition.x + 64, (uiPosition.y + 192), 510, 43, UiFlags::FontSize42 | UiFlags::ColorUiGold | UiFlags::AlignCenter, 5));
++	const bool compact = IsSmallScreen();
++	vecMainMenuDialog.push_back(std::make_unique<UiList>(vecMenuItems, vecMenuItems.size(), uiPosition.x + 64,
++	    (uiPosition.y + (compact ? 200 : 192)), 510, compact ? 32 : 43,
++	    static_cast<UiFlags>(compact ? UiFlags::FontSize30 : UiFlags::FontSize42) | UiFlags::ColorUiGold | UiFlags::AlignCenter,
++	    compact ? 2 : 5));
+ 
+ 	SDL_Rect rect2 = { 17, (Sint16)(gnScreenHeight - 36), 605, 21 };
+ 	vecMainMenuDialog.push_back(std::make_unique<UiArtText>(name, rect2, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark));
+diff --git a/Source/DiabloUI/selok.cpp b/Source/DiabloUI/selok.cpp
+index 131722b8..3fa8c0f3 100644
+--- a/Source/DiabloUI/selok.cpp
++++ b/Source/DiabloUI/selok.cpp
+@@ -69,7 +69,7 @@ void UiSelOkDialog(const char *title, const char *body, bool background)
+ 	}
+ 
+ 	vecSelOkDialogItems.push_back(std::make_unique<UiListItem>(_("OK"), 0));
+-	vecSelOkDialog.push_back(std::make_unique<UiList>(vecSelOkDialogItems, 1, uiPosition.x + 230, (uiPosition.y + 390), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
++	vecSelOkDialog.push_back(std::make_unique<UiList>(vecSelOkDialogItems, 1, uiPosition.x + 230, (uiPosition.y + (IsSmallScreen() ? 370 : 390)), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
+ 
+ 	CopyUtf8(dialogText, WordWrapString(body, MESSAGE_WIDTH, GameFont24), sizeof(dialogText));
+ 
+diff --git a/Source/DiabloUI/selyesno.cpp b/Source/DiabloUI/selyesno.cpp
+index 7ff62982..25cad5ac 100644
+--- a/Source/DiabloUI/selyesno.cpp
++++ b/Source/DiabloUI/selyesno.cpp
+@@ -56,7 +56,7 @@ bool UiSelHeroYesNoDialog(const char *title, const char *body)
+ 
+ 	vecSelYesNoDialogItems.push_back(std::make_unique<UiListItem>(_("Yes"), 0));
+ 	vecSelYesNoDialogItems.push_back(std::make_unique<UiListItem>(_("No"), 1));
+-	vecSelYesNoDialog.push_back(std::make_unique<UiList>(vecSelYesNoDialogItems, vecSelYesNoDialogItems.size(), uiPosition.x + 230, (uiPosition.y + 390), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
++	vecSelYesNoDialog.push_back(std::make_unique<UiList>(vecSelYesNoDialogItems, vecSelYesNoDialogItems.size(), uiPosition.x + 230, (uiPosition.y + (IsSmallScreen() ? 370 : 390)), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
+ 
+ 	CopyUtf8(selyesno_confirmationMessage, WordWrapString(body, MESSAGE_WIDTH, GameFont24), sizeof(selyesno_confirmationMessage));
+ 
+diff --git a/Source/control.cpp b/Source/control.cpp
+index f198dbe9..d1dc4fec 100644
+--- a/Source/control.cpp
++++ b/Source/control.cpp
+@@ -675,7 +675,7 @@ void CalculatePanelAreas()
+ 			LeftPanel.position.x = (gnScreenWidth - LeftPanel.size.width - RightPanel.size.width - MainPanel.size.width) / 2;
+ 		}
+ 	}
+-	LeftPanel.position.y = (gnScreenHeight - LeftPanel.size.height - MainPanel.size.height) / 2;
++	LeftPanel.position.y = std::max(0, (gnScreenHeight - LeftPanel.size.height - MainPanel.size.height) / 2);
+ 
+ 	if (ControlMode == ControlTypes::VirtualGamepad) {
+ 		RightPanel.position.x = gnScreenWidth / 2;
+diff --git a/Source/controls/input.h b/Source/controls/input.h
+index 1780cdfc..d5702425 100644
+--- a/Source/controls/input.h
++++ b/Source/controls/input.h
+@@ -2,6 +2,10 @@
+ 
+ #include <SDL.h>
+ 
++#ifdef GH0ST
++#include "platform/gh0st/gh0st.h"
++#endif
++
+ #include "controls/controller.h"
+ #include "controls/controller_motion.h"
+ 
+@@ -9,6 +13,10 @@ namespace devilution {
+ 
+ inline int PollEvent(SDL_Event *event)
+ {
++#ifdef GH0ST
++	// The device has no SDL video driver to read its keys and mice.
++	Gh0stInputPump();
++#endif
+ 	int result = SDL_PollEvent(event);
+ 	if (result != 0) {
+ 		UnlockControllerState(*event);
+diff --git a/Source/engine/dx.cpp b/Source/engine/dx.cpp
+index db35dbde..7aaafee5 100644
+--- a/Source/engine/dx.cpp
++++ b/Source/engine/dx.cpp
+@@ -6,6 +6,10 @@
+ #include "engine/dx.h"
+ 
+ #include <SDL.h>
++
++#ifdef GH0ST
++#include "platform/gh0st/gh0st.h"
++#endif
+ #include <cstdint>
+ 
+ #include "controls/plrctrls.h"
+@@ -86,6 +90,9 @@ void LimitFrameRate()
+ 
+ void dx_init()
+ {
++#ifdef GH0ST
++	Gh0stInputInit();
++#endif
+ #ifndef USE_SDL1
+ 	SDL_RaiseWindow(ghMainWnd);
+ 	SDL_ShowWindow(ghMainWnd);
+@@ -253,9 +260,13 @@ void RenderPresent()
+ 		if (ControlMode == ControlTypes::VirtualGamepad) {
+ 			RenderVirtualGamepad(surface);
+ 		}
++#ifdef GH0ST
++		Gh0stPresent(surface);
++#else
+ 		if (SDL_UpdateWindowSurface(ghMainWnd) <= -1) {
+ 			ErrSdl();
+ 		}
++#endif
+ 		LimitFrameRate();
+ 	}
+ #else
+diff --git a/Source/engine/render/scrollrt.cpp b/Source/engine/render/scrollrt.cpp
+index 0770bd5e..c43bdd38 100644
+--- a/Source/engine/render/scrollrt.cpp
++++ b/Source/engine/render/scrollrt.cpp
+@@ -1670,7 +1670,25 @@ void DrawAndBlit()
+ 
+ 	const Rectangle &mainPanel = GetMainPanel();
+ 
+-	if (gnScreenWidth > mainPanel.size.width || IsRedrawEverything()) {
++#ifdef GH0ST
++	// A 320x170 screen cannot stack the 352 row side panels over the 128 row
++	// main panel. While one is open it wins, and the strip under the view goes
++	// black instead of holding the frame before it.
++	const bool sidePanelOpen = IsSmallScreen()
++	    && (invflag || chrflag || sbookflag || QuestLogIsOpen || IsStashOpen);
++#else
++	constexpr bool sidePanelOpen = false;
++#endif
++
++	if (sidePanelOpen) {
++		drawHealth = false;
++		drawMana = false;
++		drawControlButtons = false;
++		drawBelt = false;
++		drawInfoBox = false;
++		drawCtrlPan = false;
++		hgt = gnScreenHeight;
++	} else if (gnScreenWidth > mainPanel.size.width || IsRedrawEverything()) {
+ 		drawHealth = true;
+ 		drawMana = true;
+ 		drawControlButtons = true;
+@@ -1687,6 +1705,11 @@ void DrawAndBlit()
+ 	const Surface &out = GlobalBackBuffer();
+ 	UndrawCursor(out);
+ 
++#ifdef GH0ST
++	if (sidePanelOpen)
++		FillRect(out, 0, gnViewportHeight, gnScreenWidth, gnScreenHeight - gnViewportHeight, 0);
++#endif
++
+ 	nthread_UpdateProgressToNextGameTick();
+ 
+ 	DrawView(out, ViewPosition);
+diff --git a/Source/platform/gh0st/gh0st.h b/Source/platform/gh0st/gh0st.h
+new file mode 100644
+index 00000000..ac5dd8c2
+--- /dev/null
++++ b/Source/platform/gh0st/gh0st.h
+@@ -0,0 +1,25 @@
++#pragma once
++
++/**
++ * @file gh0st.h
++ * @brief The CardputerZero's screen and keys, for DevilutionX.
++ *
++ * The panel is a 320x170 framebuffer and the keyboard is an evdev node.
++ * DevilutionX keeps its 640x480 screen; this file scales every frame onto
++ * the panel and turns the device's keys and mice into SDL events.
++ */
++
++struct SDL_Surface;
++
++namespace devilution {
++
++/** Opens the device's keyboard and mice. */
++void Gh0stInputInit();
++
++/** Presents one 640x480 frame on the panel. */
++void Gh0stPresent(SDL_Surface *surface);
++
++/** Queues the keys and mice that moved since the last call. */
++void Gh0stInputPump();
++
++} // namespace devilution
+diff --git a/Source/platform/gh0st/gh0st_input.cpp b/Source/platform/gh0st/gh0st_input.cpp
+new file mode 100644
+index 00000000..9271cb8f
+--- /dev/null
++++ b/Source/platform/gh0st/gh0st_input.cpp
+@@ -0,0 +1,431 @@
++#include "gh0st.h"
++
++#include <dirent.h>
++#include <fcntl.h>
++#include <linux/input.h>
++#include <sys/ioctl.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include <algorithm>
++#include <cerrno>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <string>
++#include <utility>
++
++#include <SDL.h>
++
++namespace devilution {
++namespace {
++
++// The shell hands this app the device's keyboard (Direct keyboard), so the
++// keys come from evdev and go into SDL as if a video driver had read them.
++
++struct Input {
++	int fd = -1;
++	bool keys = false;
++	bool pointer = false;
++	std::string path;
++	dev_t device = 0;
++	ino_t inode = 0;
++};
++
++Input inputs[16];
++int inputCount = 0;
++std::uint64_t scannedAt = 0;
++
++// The game is 640x480; the panel is 320x170. One panel width of travel is
++// about two game widths, which is what a pointer on a 2.9 inch screen needs.
++float sensitivity = 2.0F;
++bool debug = false;
++int cursorX = 320;
++int cursorY = 240;
++bool shift = false;
++bool caps = false;
++
++constexpr std::pair<std::uint16_t, SDL_Scancode> KeyMap[] = {
++	{ KEY_ESC, SDL_SCANCODE_ESCAPE },
++	{ KEY_1, SDL_SCANCODE_1 },
++	{ KEY_2, SDL_SCANCODE_2 },
++	{ KEY_3, SDL_SCANCODE_3 },
++	{ KEY_4, SDL_SCANCODE_4 },
++	{ KEY_5, SDL_SCANCODE_5 },
++	{ KEY_6, SDL_SCANCODE_6 },
++	{ KEY_7, SDL_SCANCODE_7 },
++	{ KEY_8, SDL_SCANCODE_8 },
++	{ KEY_9, SDL_SCANCODE_9 },
++	{ KEY_0, SDL_SCANCODE_0 },
++	{ KEY_MINUS, SDL_SCANCODE_MINUS },
++	{ KEY_EQUAL, SDL_SCANCODE_EQUALS },
++	{ KEY_BACKSPACE, SDL_SCANCODE_BACKSPACE },
++	{ KEY_TAB, SDL_SCANCODE_TAB },
++	{ KEY_Q, SDL_SCANCODE_Q },
++	{ KEY_W, SDL_SCANCODE_W },
++	{ KEY_E, SDL_SCANCODE_E },
++	{ KEY_R, SDL_SCANCODE_R },
++	{ KEY_T, SDL_SCANCODE_T },
++	{ KEY_Y, SDL_SCANCODE_Y },
++	{ KEY_U, SDL_SCANCODE_U },
++	{ KEY_I, SDL_SCANCODE_I },
++	{ KEY_O, SDL_SCANCODE_O },
++	{ KEY_P, SDL_SCANCODE_P },
++	{ KEY_LEFTBRACE, SDL_SCANCODE_LEFTBRACKET },
++	{ KEY_RIGHTBRACE, SDL_SCANCODE_RIGHTBRACKET },
++	{ KEY_ENTER, SDL_SCANCODE_RETURN },
++	{ KEY_LEFTCTRL, SDL_SCANCODE_LCTRL },
++	{ KEY_A, SDL_SCANCODE_A },
++	{ KEY_S, SDL_SCANCODE_S },
++	{ KEY_D, SDL_SCANCODE_D },
++	{ KEY_F, SDL_SCANCODE_F },
++	{ KEY_G, SDL_SCANCODE_G },
++	{ KEY_H, SDL_SCANCODE_H },
++	{ KEY_J, SDL_SCANCODE_J },
++	{ KEY_K, SDL_SCANCODE_K },
++	{ KEY_L, SDL_SCANCODE_L },
++	{ KEY_SEMICOLON, SDL_SCANCODE_SEMICOLON },
++	{ KEY_APOSTROPHE, SDL_SCANCODE_APOSTROPHE },
++	{ KEY_GRAVE, SDL_SCANCODE_GRAVE },
++	{ KEY_LEFTSHIFT, SDL_SCANCODE_LSHIFT },
++	{ KEY_BACKSLASH, SDL_SCANCODE_BACKSLASH },
++	{ KEY_Z, SDL_SCANCODE_Z },
++	{ KEY_X, SDL_SCANCODE_X },
++	{ KEY_C, SDL_SCANCODE_C },
++	{ KEY_V, SDL_SCANCODE_V },
++	{ KEY_B, SDL_SCANCODE_B },
++	{ KEY_N, SDL_SCANCODE_N },
++	{ KEY_M, SDL_SCANCODE_M },
++	{ KEY_COMMA, SDL_SCANCODE_COMMA },
++	{ KEY_DOT, SDL_SCANCODE_PERIOD },
++	{ KEY_SLASH, SDL_SCANCODE_SLASH },
++	{ KEY_RIGHTSHIFT, SDL_SCANCODE_RSHIFT },
++	{ KEY_LEFTALT, SDL_SCANCODE_LALT },
++	{ KEY_SPACE, SDL_SCANCODE_SPACE },
++	{ KEY_CAPSLOCK, SDL_SCANCODE_CAPSLOCK },
++	{ KEY_F1, SDL_SCANCODE_F1 },
++	{ KEY_F2, SDL_SCANCODE_F2 },
++	{ KEY_F3, SDL_SCANCODE_F3 },
++	{ KEY_F4, SDL_SCANCODE_F4 },
++	{ KEY_F5, SDL_SCANCODE_F5 },
++	{ KEY_F6, SDL_SCANCODE_F6 },
++	{ KEY_F7, SDL_SCANCODE_F7 },
++	{ KEY_F8, SDL_SCANCODE_F8 },
++	{ KEY_F9, SDL_SCANCODE_F9 },
++	{ KEY_F10, SDL_SCANCODE_F10 },
++	{ KEY_F11, SDL_SCANCODE_F11 },
++	{ KEY_F12, SDL_SCANCODE_F12 },
++	{ KEY_RIGHTCTRL, SDL_SCANCODE_RCTRL },
++	{ KEY_RIGHTALT, SDL_SCANCODE_RALT },
++	{ KEY_HOME, SDL_SCANCODE_HOME },
++	{ KEY_UP, SDL_SCANCODE_UP },
++	{ KEY_PAGEUP, SDL_SCANCODE_PAGEUP },
++	{ KEY_LEFT, SDL_SCANCODE_LEFT },
++	{ KEY_RIGHT, SDL_SCANCODE_RIGHT },
++	{ KEY_END, SDL_SCANCODE_END },
++	{ KEY_DOWN, SDL_SCANCODE_DOWN },
++	{ KEY_PAGEDOWN, SDL_SCANCODE_PAGEDOWN },
++	{ KEY_INSERT, SDL_SCANCODE_INSERT },
++	{ KEY_DELETE, SDL_SCANCODE_DELETE },
++};
++
++SDL_Scancode ScancodeOf(std::uint16_t code)
++{
++	for (const auto &entry : KeyMap)
++		if (entry.first == code)
++			return entry.second;
++	return SDL_SCANCODE_UNKNOWN;
++}
++
++/** The character a key produces on the Cardputer's US layout, 0 for none. */
++char CharacterOf(SDL_Scancode scancode, bool upper, bool shifted)
++{
++	const bool capital = upper != shifted;
++	switch (scancode) {
++	case SDL_SCANCODE_A: return capital ? 'A' : 'a';
++	case SDL_SCANCODE_B: return capital ? 'B' : 'b';
++	case SDL_SCANCODE_C: return capital ? 'C' : 'c';
++	case SDL_SCANCODE_D: return capital ? 'D' : 'd';
++	case SDL_SCANCODE_E: return capital ? 'E' : 'e';
++	case SDL_SCANCODE_F: return capital ? 'F' : 'f';
++	case SDL_SCANCODE_G: return capital ? 'G' : 'g';
++	case SDL_SCANCODE_H: return capital ? 'H' : 'h';
++	case SDL_SCANCODE_I: return capital ? 'I' : 'i';
++	case SDL_SCANCODE_J: return capital ? 'J' : 'j';
++	case SDL_SCANCODE_K: return capital ? 'K' : 'k';
++	case SDL_SCANCODE_L: return capital ? 'L' : 'l';
++	case SDL_SCANCODE_M: return capital ? 'M' : 'm';
++	case SDL_SCANCODE_N: return capital ? 'N' : 'n';
++	case SDL_SCANCODE_O: return capital ? 'O' : 'o';
++	case SDL_SCANCODE_P: return capital ? 'P' : 'p';
++	case SDL_SCANCODE_Q: return capital ? 'Q' : 'q';
++	case SDL_SCANCODE_R: return capital ? 'R' : 'r';
++	case SDL_SCANCODE_S: return capital ? 'S' : 's';
++	case SDL_SCANCODE_T: return capital ? 'T' : 't';
++	case SDL_SCANCODE_U: return capital ? 'U' : 'u';
++	case SDL_SCANCODE_V: return capital ? 'V' : 'v';
++	case SDL_SCANCODE_W: return capital ? 'W' : 'w';
++	case SDL_SCANCODE_X: return capital ? 'X' : 'x';
++	case SDL_SCANCODE_Y: return capital ? 'Y' : 'y';
++	case SDL_SCANCODE_Z: return capital ? 'Z' : 'z';
++	case SDL_SCANCODE_1: return shifted ? '!' : '1';
++	case SDL_SCANCODE_2: return shifted ? '@' : '2';
++	case SDL_SCANCODE_3: return shifted ? '#' : '3';
++	case SDL_SCANCODE_4: return shifted ? '$' : '4';
++	case SDL_SCANCODE_5: return shifted ? '%' : '5';
++	case SDL_SCANCODE_6: return shifted ? '^' : '6';
++	case SDL_SCANCODE_7: return shifted ? '&' : '7';
++	case SDL_SCANCODE_8: return shifted ? '*' : '8';
++	case SDL_SCANCODE_9: return shifted ? '(' : '9';
++	case SDL_SCANCODE_0: return shifted ? ')' : '0';
++	case SDL_SCANCODE_SPACE: return ' ';
++	case SDL_SCANCODE_MINUS: return shifted ? '_' : '-';
++	case SDL_SCANCODE_EQUALS: return shifted ? '+' : '=';
++	case SDL_SCANCODE_LEFTBRACKET: return shifted ? '{' : '[';
++	case SDL_SCANCODE_RIGHTBRACKET: return shifted ? '}' : ']';
++	case SDL_SCANCODE_BACKSLASH: return shifted ? '|' : '\\';
++	case SDL_SCANCODE_SEMICOLON: return shifted ? ':' : ';';
++	case SDL_SCANCODE_APOSTROPHE: return shifted ? '"' : '\'';
++	case SDL_SCANCODE_GRAVE: return shifted ? '~' : '`';
++	case SDL_SCANCODE_COMMA: return shifted ? '<' : ',';
++	case SDL_SCANCODE_PERIOD: return shifted ? '>' : '.';
++	case SDL_SCANCODE_SLASH: return shifted ? '?' : '/';
++	default: return 0;
++	}
++}
++
++void QueueKey(SDL_Scancode scancode, bool down)
++{
++	if (scancode == SDL_SCANCODE_UNKNOWN)
++		return;
++
++	SDL_Event event {};
++	event.type = down ? SDL_KEYDOWN : SDL_KEYUP;
++	event.key.timestamp = SDL_GetTicks();
++	event.key.state = down ? SDL_PRESSED : SDL_RELEASED;
++	event.key.repeat = 0;
++	event.key.keysym.scancode = scancode;
++	event.key.keysym.sym = SDL_GetKeyFromScancode(scancode);
++	event.key.keysym.mod = static_cast<std::uint16_t>(shift ? KMOD_SHIFT : 0);
++	const int pushed = SDL_PushEvent(&event);
++	if (debug)
++		std::fprintf(stderr, "gh0st: key %s sym %d push %d\n", SDL_GetScancodeName(scancode),
++		    static_cast<int>(event.key.keysym.sym), pushed);
++
++	if (!down)
++		return;
++	const char character = CharacterOf(scancode, caps, shift);
++	if (character == 0)
++		return;
++
++	SDL_Event text {};
++	text.type = SDL_TEXTINPUT;
++	text.text.timestamp = SDL_GetTicks();
++	text.text.text[0] = character;
++	SDL_PushEvent(&text);
++}
++
++void QueueButton(std::uint16_t button, bool down)
++{
++	int sdl;
++	switch (button) {
++	case BTN_LEFT: sdl = SDL_BUTTON_LEFT; break;
++	case BTN_MIDDLE: sdl = SDL_BUTTON_MIDDLE; break;
++	case BTN_RIGHT: sdl = SDL_BUTTON_RIGHT; break;
++	default: return;
++	}
++	SDL_Event event {};
++	event.type = down ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
++	event.button.timestamp = SDL_GetTicks();
++	event.button.state = down ? SDL_PRESSED : SDL_RELEASED;
++	event.button.button = static_cast<std::uint8_t>(sdl);
++	event.button.clicks = 1;
++	event.button.x = cursorX;
++	event.button.y = cursorY;
++	SDL_PushEvent(&event);
++}
++
++void MoveCursor(int dx, int dy)
++{
++	if (dx == 0 && dy == 0)
++		return;
++	cursorX = std::clamp(cursorX + dx, 0, 639);
++	cursorY = std::clamp(cursorY + dy, 0, 479);
++
++	SDL_Event event {};
++	event.type = SDL_MOUSEMOTION;
++	event.motion.timestamp = SDL_GetTicks();
++	event.motion.x = cursorX;
++	event.motion.y = cursorY;
++	event.motion.xrel = dx;
++	event.motion.yrel = dy;
++	const int pushed = SDL_PushEvent(&event);
++	if (debug)
++		std::fprintf(stderr, "gh0st: motion %d,%d push %d\n", cursorX, cursorY, pushed);
++}
++
++void QueueWheel(int notches)
++{
++	SDL_Event event {};
++	event.type = SDL_MOUSEWHEEL;
++	event.wheel.timestamp = SDL_GetTicks();
++	event.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
++	event.wheel.y = notches;
++	SDL_PushEvent(&event);
++}
++
++bool HasBit(const unsigned long *bits, int bit)
++{
++	return ((bits[bit / (8 * sizeof(unsigned long))] >> (bit % (8 * sizeof(unsigned long)))) & 1UL) != 0;
++}
++
++void DropInput(int index)
++{
++	close(inputs[index].fd);
++	for (int i = index; i + 1 < inputCount; ++i)
++		inputs[i] = inputs[i + 1];
++	--inputCount;
++}
++
++void AddDevice(const std::string &path)
++{
++	struct stat info {};
++	if (stat(path.c_str(), &info) < 0)
++		return;
++
++	for (int i = 0; i < inputCount; ++i) {
++		if (inputs[i].path != path)
++			continue;
++		// The same node, reopened: a mouse pulled out and put back.
++		if (inputs[i].inode == info.st_ino && inputs[i].device == info.st_dev)
++			return;
++		DropInput(i);
++		break;
++	}
++
++	const int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
++	if (fd < 0)
++		return;
++
++	unsigned long events[8] = {};
++	if (ioctl(fd, EVIOCGBIT(0, sizeof(events)), events) < 0) {
++		close(fd);
++		return;
++	}
++
++	unsigned long keys[16] = {};
++	ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(keys)), keys);
++	unsigned long relatives[4] = {};
++	ioctl(fd, EVIOCGBIT(EV_REL, sizeof(relatives)), relatives);
++
++	const bool keyboard = HasBit(events, EV_KEY) && HasBit(keys, KEY_A) && HasBit(keys, KEY_ENTER);
++	const bool pointer = HasBit(events, EV_REL) && HasBit(relatives, REL_X) && HasBit(keys, BTN_LEFT);
++	if ((!keyboard && !pointer) || inputCount == static_cast<int>(sizeof(inputs) / sizeof(inputs[0]))) {
++		close(fd);
++		return;
++	}
++
++	inputs[inputCount++] = Input { fd, keyboard, pointer, path, info.st_dev, info.st_ino };
++	std::fprintf(stderr, "gh0st: input %s: %s%s\n", path.c_str(),
++	    keyboard ? "keys" : "", pointer ? " pointer" : "");
++}
++
++void Scan()
++{
++	scannedAt = SDL_GetTicks64();
++	DIR *dir = opendir("/dev/input");
++	if (dir == nullptr)
++		return;
++	while (const dirent *entry = readdir(dir)) {
++		if (std::strncmp(entry->d_name, "event", 5) != 0)
++			continue;
++		AddDevice(std::string("/dev/input/") + entry->d_name);
++	}
++	closedir(dir);
++}
++
++void Handle(const input_event &event, const Input &input)
++{
++	if (event.type == EV_KEY) {
++		switch (event.code) {
++		case BTN_LEFT:
++		case BTN_MIDDLE:
++		case BTN_RIGHT:
++			if (input.pointer)
++				QueueButton(event.code, event.value == 1);
++			return;
++		case KEY_LEFTSHIFT:
++		case KEY_RIGHTSHIFT:
++			shift = event.value != 0;
++			break;
++		case KEY_CAPSLOCK:
++			if (event.value == 1)
++				caps = !caps;
++			break;
++		default:
++			break;
++		}
++		if (!input.keys || event.value == 2)
++			return;
++		if (debug)
++			std::fprintf(stderr, "gh0st: key %u %d\n", event.code, event.value);
++		QueueKey(ScancodeOf(event.code), event.value == 1);
++	} else if (event.type == EV_REL && input.pointer) {
++		switch (event.code) {
++		case REL_X:
++			MoveCursor(static_cast<int>(event.value * sensitivity), 0);
++			break;
++		case REL_Y:
++			MoveCursor(0, static_cast<int>(event.value * sensitivity));
++			break;
++		case REL_WHEEL:
++			QueueWheel(event.value);
++			break;
++		default:
++			break;
++		}
++	}
++}
++
++} // namespace
++
++void Gh0stInputInit()
++{
++	debug = std::getenv("GH0ST_DIABLO_DEBUG") != nullptr;
++	if (const char *value = std::getenv("GH0ST_DIABLO_MOUSE")) {
++		const float parsed = std::strtof(value, nullptr);
++		if (parsed > 0.0F && parsed < 20.0F)
++			sensitivity = parsed;
++	}
++	Scan();
++}
++
++void Gh0stInputPump()
++{
++	for (int i = 0; i < inputCount; ++i) {
++		input_event events[64];
++		while (true) {
++			const ssize_t size = read(inputs[i].fd, events, sizeof(events));
++			if (size < 0 && errno != EAGAIN && errno != EINTR) {
++				// The node is gone; the next scan sees it come back.
++				DropInput(i);
++				--i;
++				break;
++			}
++			if (size <= 0)
++				break;
++			const int count = static_cast<int>(size / static_cast<ssize_t>(sizeof(input_event)));
++			for (int n = 0; n < count; ++n)
++				Handle(events[n], inputs[i]);
++			if (size < static_cast<ssize_t>(sizeof(events)))
++				break;
++		}
++	}
++
++	// A mouse or a keyboard plugged in after the start joins the game.
++	if (SDL_GetTicks64() - scannedAt > 2000)
++		Scan();
++}
++
++} // namespace devilution
+diff --git a/Source/platform/gh0st/gh0st_present.cpp b/Source/platform/gh0st/gh0st_present.cpp
+new file mode 100644
+index 00000000..daae9284
+--- /dev/null
++++ b/Source/platform/gh0st/gh0st_present.cpp
+@@ -0,0 +1,269 @@
++#include "gh0st.h"
++
++#include <fcntl.h>
++#include <linux/fb.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++#include <unistd.h>
++
++#include <cerrno>
++#include <cstddef>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++
++#include <SDL.h>
++
++namespace devilution {
++namespace {
++
++constexpr const char *PanelPath = "/dev/fb_lcd";
++
++// gh0st's panel driver: returns once the frame is on the wire, so a frame
++// waits for the refresh instead of tearing. ENOTTY on M5's driver.
++constexpr unsigned long Gh0stFbioPresent = _IO('F', 0xC0);
++
++struct Panel {
++	int fd = -1;
++	std::uint8_t *pixels = nullptr;
++	int width = 0;
++	int height = 0;
++	int stride = 0;
++	int bpp = 0;
++	int redOffset = 0;
++	int greenOffset = 0;
++	int blueOffset = 0;
++	int redShift = 0;
++	int greenShift = 0;
++	int blueShift = 0;
++
++	int sourceWidth = 0;
++	int sourceHeight = 0;
++	int left = 0;
++	int top = 0;
++	int destWidth = 0;
++	int destHeight = 0;
++	int columns[512];
++	int rows[512];
++
++	// Fill the panel and squash the picture, or keep 4:3 and letterbox it.
++	bool fill = true;
++	bool ready = false;
++
++	// Testing without a panel: some frames written as PPM files.
++	bool dumping = false;
++	char dumpPath[512];
++	std::uint16_t *dumpFrame = nullptr;
++	int skipped = 0;
++	int dumped = 0;
++	int skip = 120;
++	int every = 30;
++};
++
++Panel panel;
++
++void Place(int sourceWidth, int sourceHeight)
++{
++	if (panel.fill) {
++		panel.destWidth = panel.width;
++		panel.destHeight = panel.height;
++	} else {
++		const int byWidth = panel.width * sourceHeight / sourceWidth;
++		if (byWidth <= panel.height) {
++			panel.destWidth = panel.width;
++			panel.destHeight = byWidth;
++		} else {
++			panel.destHeight = panel.height;
++			panel.destWidth = panel.height * sourceWidth / sourceHeight;
++		}
++	}
++	panel.left = (panel.width - panel.destWidth) / 2;
++	panel.top = (panel.height - panel.destHeight) / 2;
++	for (int x = 0; x < panel.destWidth; ++x)
++		panel.columns[x] = x * sourceWidth / panel.destWidth;
++	for (int y = 0; y < panel.destHeight; ++y)
++		panel.rows[y] = y * sourceHeight / panel.destHeight;
++	panel.sourceWidth = sourceWidth;
++	panel.sourceHeight = sourceHeight;
++}
++
++bool OpenPanel()
++{
++	const char *scale = std::getenv("GH0ST_DIABLO_SCALE");
++	panel.fill = scale == nullptr || std::strcmp(scale, "fit") != 0;
++
++	if (const char *dir = std::getenv("GH0ST_DIABLO_DUMP")) {
++		if (const char *after = std::getenv("GH0ST_DIABLO_DUMP_AFTER"))
++			panel.skip = std::atoi(after);
++		if (const char *every = std::getenv("GH0ST_DIABLO_DUMP_EVERY"))
++			panel.every = std::atoi(every);
++		if (panel.every < 1)
++			panel.every = 1;
++		std::snprintf(panel.dumpPath, sizeof(panel.dumpPath), "%s/frame", dir);
++		panel.dumping = true;
++		std::fprintf(stderr, "gh0st: dumping frames to %s\n", dir);
++	}
++
++	panel.fd = open(PanelPath, O_RDWR | O_CLOEXEC);
++	if (panel.fd < 0) {
++		if (!panel.dumping) {
++			std::fprintf(stderr, "gh0st: no %s: %s\n", PanelPath, std::strerror(errno));
++			return false;
++		}
++		// A host run with a dump and no panel still scales for the dump.
++		panel.redOffset = 11;
++		panel.greenOffset = 5;
++		panel.blueOffset = 0;
++		panel.redShift = 3;
++		panel.greenShift = 2;
++		panel.blueShift = 3;
++		panel.width = 320;
++		panel.height = 170;
++		panel.stride = 640;
++		panel.ready = true;
++		return true;
++	}
++
++	fb_var_screeninfo var {};
++	fb_fix_screeninfo fix {};
++	if (ioctl(panel.fd, FBIOGET_VSCREENINFO, &var) < 0
++	    || ioctl(panel.fd, FBIOGET_FSCREENINFO, &fix) < 0) {
++		std::fprintf(stderr, "gh0st: %s is not a framebuffer: %s\n", PanelPath, std::strerror(errno));
++		return false;
++	}
++
++	panel.width = static_cast<int>(var.xres);
++	panel.height = static_cast<int>(var.yres);
++	panel.bpp = var.bits_per_pixel;
++	panel.stride = static_cast<int>(fix.line_length);
++	if (panel.bpp != 16) {
++		std::fprintf(stderr, "gh0st: %s is %d bpp, 16 wanted\n", PanelPath, panel.bpp);
++		return false;
++	}
++
++	panel.redOffset = static_cast<int>(var.red.offset);
++	panel.greenOffset = static_cast<int>(var.green.offset);
++	panel.blueOffset = static_cast<int>(var.blue.offset);
++	panel.redShift = 8 - static_cast<int>(var.red.length);
++	panel.greenShift = 8 - static_cast<int>(var.green.length);
++	panel.blueShift = 8 - static_cast<int>(var.blue.length);
++
++	const std::size_t size = static_cast<std::size_t>(panel.stride) * static_cast<std::size_t>(panel.height);
++	panel.pixels = static_cast<std::uint8_t *>(mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, panel.fd, 0));
++	if (panel.pixels == MAP_FAILED) {
++		panel.pixels = nullptr;
++		std::fprintf(stderr, "gh0st: cannot map %s: %s\n", PanelPath, std::strerror(errno));
++		return false;
++	}
++	std::memset(panel.pixels, 0, size);
++
++	panel.ready = true;
++	return true;
++}
++
++inline std::uint16_t ToPanel(std::uint32_t red, std::uint32_t green, std::uint32_t blue)
++{
++	return static_cast<std::uint16_t>((red >> panel.redShift) << panel.redOffset
++	    | (green >> panel.greenShift) << panel.greenOffset
++	    | (blue >> panel.blueShift) << panel.blueOffset);
++}
++
++void DumpFrame()
++{
++	if (!panel.dumping || panel.dumpFrame == nullptr)
++		return;
++	if (panel.skipped++ < panel.skip)
++		return;
++	if ((panel.skipped % panel.every) != 0)
++		return;
++
++	char path[512];
++	std::snprintf(path, sizeof(path), "%s-%04d.ppm", panel.dumpPath, panel.dumped);
++	std::FILE *dump = std::fopen(path, "wb");
++	if (dump == nullptr)
++		return;
++	std::fprintf(dump, "P6\n%d %d\n255\n", panel.destWidth, panel.destHeight);
++	for (int y = 0; y < panel.destHeight; ++y) {
++		for (int x = 0; x < panel.destWidth; ++x) {
++			const std::uint16_t pixel = panel.dumpFrame[y * panel.destWidth + x];
++			const unsigned char rgb[3] = {
++				static_cast<unsigned char>(((pixel >> panel.redOffset) & ((1 << 5) - 1)) << 3),
++				static_cast<unsigned char>(((pixel >> panel.greenOffset) & ((1 << 6) - 1)) << 2),
++				static_cast<unsigned char>(((pixel >> panel.blueOffset) & ((1 << 5) - 1)) << 3),
++			};
++			std::fwrite(rgb, 1, sizeof(rgb), dump);
++		}
++	}
++	std::fclose(dump);
++	panel.dumped++;
++}
++
++} // namespace
++
++void Gh0stPresent(SDL_Surface *surface)
++{
++	if (!panel.ready && !OpenPanel())
++		return;
++	if (surface == nullptr || surface->pixels == nullptr)
++		return;
++	if (surface->w != panel.sourceWidth || surface->h != panel.sourceHeight) {
++		Place(surface->w, surface->h);
++		if (panel.dumping) {
++			std::free(panel.dumpFrame);
++			panel.dumpFrame = static_cast<std::uint16_t *>(
++			    std::malloc(static_cast<std::size_t>(panel.destWidth) * panel.destHeight * sizeof(std::uint16_t)));
++		}
++	}
++
++	const SDL_PixelFormat *format = surface->format;
++	const int bytesPerPixel = format->BytesPerPixel;
++	const std::uint8_t *source = static_cast<const std::uint8_t *>(surface->pixels);
++	std::uint16_t line[512];
++
++	for (int y = 0; y < panel.destHeight; ++y) {
++		const std::uint8_t *sourceRow = source + static_cast<std::ptrdiff_t>(panel.rows[y]) * surface->pitch;
++		for (int x = 0; x < panel.destWidth; ++x) {
++			const std::uint8_t *at = sourceRow + static_cast<std::ptrdiff_t>(panel.columns[x]) * bytesPerPixel;
++			std::uint32_t pixel;
++			if (bytesPerPixel == 4) {
++				std::memcpy(&pixel, at, sizeof(pixel));
++			} else if (bytesPerPixel == 3) {
++				pixel = static_cast<std::uint32_t>(at[0]) | static_cast<std::uint32_t>(at[1]) << 8
++				    | static_cast<std::uint32_t>(at[2]) << 16;
++			} else {
++				return;
++			}
++			const std::uint32_t red = ((pixel & format->Rmask) >> format->Rshift) << format->Rloss;
++			const std::uint32_t green = ((pixel & format->Gmask) >> format->Gshift) << format->Gloss;
++			const std::uint32_t blue = ((pixel & format->Bmask) >> format->Bshift) << format->Bloss;
++			line[x] = ToPanel(red, green, blue);
++		}
++
++		if (panel.pixels != nullptr) {
++			std::memcpy(panel.pixels + static_cast<std::ptrdiff_t>(panel.top + y) * panel.stride
++			        + static_cast<std::ptrdiff_t>(panel.left) * 2,
++			    line, static_cast<std::size_t>(panel.destWidth) * 2);
++		}
++		if (panel.dumpFrame != nullptr)
++			std::memcpy(panel.dumpFrame + static_cast<std::ptrdiff_t>(y) * panel.destWidth,
++			    line, static_cast<std::size_t>(panel.destWidth) * sizeof(std::uint16_t));
++	}
++	DumpFrame();
++
++	if (panel.fd >= 0) {
++		const std::uint64_t before = SDL_GetTicks64();
++		ioctl(panel.fd, Gh0stFbioPresent);
++		if (std::getenv("GH0ST_DIABLO_DEBUG") != nullptr) {
++			static int count;
++			static std::uint64_t total;
++			total += SDL_GetTicks64() - before;
++			if (++count % 30 == 0) {
++				std::fprintf(stderr, "gh0st: present %d frames, %.1f ms each\n",
++				    count, static_cast<double>(total) / count);
++			}
++		}
++	}
++}
++
++} // namespace devilution
+diff --git a/Source/utils/display.cpp b/Source/utils/display.cpp
+index 52d45b05..eb141509 100644
+--- a/Source/utils/display.cpp
++++ b/Source/utils/display.cpp
+@@ -263,6 +263,10 @@ bool IsFullScreen()
+ 
+ bool SpawnWindow(const char *lpWindowName)
+ {
++#ifdef GH0ST
++	// No X, no KMS: the panel is presented by platform/gh0st.
++	setenv("SDL_VIDEODRIVER", "dummy", 0);
++#endif
+ #ifdef __vita__
+ 	scePowerSetArmClockFrequency(444);
+ #endif
+@@ -357,6 +361,11 @@ bool SpawnWindow(const char *lpWindowName)
+ 		ErrSdl();
+ 	}
+ 
++#ifdef GH0ST
++	// The dummy driver sizes a fullscreen window to its fake desktop.
++	SDL_SetWindowSize(ghMainWnd, windowSize.width, windowSize.height);
++#endif
++
+ 	int refreshRate = 60;
+ #ifndef USE_SDL1
+ 	SDL_DisplayMode mode;
+diff --git a/Source/utils/ui_fwd.h b/Source/utils/ui_fwd.h
+index 15412cbe..b2f8aafc 100644
+--- a/Source/utils/ui_fwd.h
++++ b/Source/utils/ui_fwd.h
+@@ -15,6 +15,12 @@ Uint16 GetScreenWidth();
+ Uint16 GetScreenHeight();
+ Uint16 GetViewportHeight();
+ 
++/** True when the screen cannot hold the 640x480 layout: the 320x170 panel. */
++inline bool IsSmallScreen()
++{
++	return GetScreenWidth() < 640 || GetScreenHeight() < 480;
++}
++
+ /** @brief Returns the UI (Menus, Messages, Help) can use. Currently this is 640x480 like vanilla. */
+ const Rectangle &GetUIRectangle();
+ 
