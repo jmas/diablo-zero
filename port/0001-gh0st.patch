@@ -149,10 +149,63 @@ index 7ff62982..25cad5ac 100644
  	CopyUtf8(selyesno_confirmationMessage, WordWrapString(body, MESSAGE_WIDTH, GameFont24), sizeof(selyesno_confirmationMessage));
  
 diff --git a/Source/control.cpp b/Source/control.cpp
-index f198dbe9..d1dc4fec 100644
+index f198dbe9..c6a0671d 100644
 --- a/Source/control.cpp
 +++ b/Source/control.cpp
-@@ -675,7 +675,7 @@ void CalculatePanelAreas()
+@@ -5,6 +5,10 @@
+  */
+ #include "control.h"
+ 
++#ifdef GH0ST
++#include "engine/render/primitive_render.hpp"
++#endif
++
+ #include <algorithm>
+ #include <array>
+ #include <cstddef>
+@@ -262,6 +266,18 @@ void PrintInfo(const Surface &out)
+ 	if (talkflag)
+ 		return;
+ 
++#ifdef GH0ST
++	if (IsSmallScreen()) {
++		// Over the last rows of the world, just above the bar, like a tooltip.
++		const Rectangle area { { 0, GetMainPanel().position.y - 34 }, { 640, 30 } };
++		if (!InfoString.str().empty()) {
++			FillRect(out, 110, area.position.y, 420, area.size.height, 0);
++			DrawString(out, InfoString, area, { InfoColor | UiFlags::AlignCenter | UiFlags::VerticalCenter, 2 });
++		}
++		return;
++	}
++#endif
++
+ 	const int space[] = { 18, 12, 6, 3, 0 };
+ 	Rectangle infoArea { GetMainPanel().position + InfoBoxTopLeft, InfoBoxSize };
+ 
+@@ -653,12 +669,21 @@ bool IsLevelUpButtonVisible()
+ 
+ void CalculatePanelAreas()
+ {
+-	constexpr Size MainPanelSize { 640, 128 };
++	const Size MainPanelSize = IsSmallScreen() ? Size { 640, 40 } : Size { 640, 128 };
+ 
+ 	MainPanel = {
+ 		{ (gnScreenWidth - MainPanelSize.width) / 2, gnScreenHeight - MainPanelSize.height },
+ 		MainPanelSize
+ 	};
++
++#ifdef GH0ST
++	if (IsSmallScreen()) {
++		// No buttons on the bar: the keys open every panel, and the bar is
++		// one row of levels beside the belt.
++		for (SDL_Rect &button : PanBtnPos)
++			button = { -99, -99, 1, 1 };
++	}
++#endif
+ 	LeftPanel = {
+ 		{ 0, 0 },
+ 		SidePanelSize
+@@ -675,7 +700,7 @@ void CalculatePanelAreas()
  			LeftPanel.position.x = (gnScreenWidth - LeftPanel.size.width - RightPanel.size.width - MainPanel.size.width) / 2;
  		}
  	}
@@ -161,6 +214,98 @@ index f198dbe9..d1dc4fec 100644
  
  	if (ControlMode == ControlTypes::VirtualGamepad) {
  		RightPanel.position.x = gnScreenWidth / 2;
+@@ -798,14 +823,42 @@ void DrawManaFlaskUpper(const Surface &out)
+ 	DrawFlaskUpper(out, *pManaBuff, ManaFlaskUpperOffset, MyPlayer->_pManaPer);
+ }
+ 
++#ifdef GH0ST
++/** A bar where the orb was: 188 rows wide, in the strip at the screen's foot. */
++void DrawCompactBar(const Surface &out, int x, int per, const std::string &text, uint8_t fill)
++{
++	const Rectangle frame { { x, GetMainPanel().position.y + 8 }, { 180, 24 } };
++	FillRect(out, frame.position.x, frame.position.y, frame.size.width, frame.size.height, PAL16_GRAY + 1);
++	FillRect(out, frame.position.x + 2, frame.position.y + 2, frame.size.width - 4, frame.size.height - 4, PAL16_GRAY + 9);
++	// _pHPPer and _pManaPer run to 80, as the flasks did.
++	const int wide = (frame.size.width - 4) * per / 80;
++	if (wide > 0) {
++		FillRect(out, frame.position.x + 2, frame.position.y + 2, wide, frame.size.height - 4, fill);
++	}
++	DrawString(out, text, frame, { UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::ColorWhite, 1 });
++}
++#endif
++
+ void DrawLifeFlaskLower(const Surface &out)
+ {
++#ifdef GH0ST
++	if (IsSmallScreen()) {
++		DrawCompactBar(out, 4, MyPlayer->_pHPPer, StrCat(MyPlayer->_pHitPoints >> 6, "/", MyPlayer->_pMaxHP >> 6), PAL16_RED + 12);
++		return;
++	}
++#endif
+ 	constexpr int LifeFlaskLowerOffset = 96;
+ 	DrawFlaskLower(out, *pLifeBuff, LifeFlaskLowerOffset, MyPlayer->_pHPPer);
+ }
+ 
+ void DrawManaFlaskLower(const Surface &out)
+ {
++#ifdef GH0ST
++	if (IsSmallScreen()) {
++		DrawCompactBar(out, 456, MyPlayer->_pManaPer, StrCat(MyPlayer->_pMana >> 6, "/", MyPlayer->_pMaxMana >> 6), PAL16_BLUE + 6);
++		return;
++	}
++#endif
+ 	constexpr int ManaFlaskLowerOffeset = 464;
+ 	DrawFlaskLower(out, *pManaBuff, ManaFlaskLowerOffeset, MyPlayer->_pManaPer);
+ }
+@@ -910,12 +963,26 @@ void InitControlPan()
+ 
+ void DrawCtrlPan(const Surface &out)
+ {
++#ifdef GH0ST
++	if (IsSmallScreen()) {
++		// Plain stone instead of the 640x128 art: it is a third of the height
++		// and the art's orbs and borders no longer sit where they were.
++		const Rectangle &panel = GetMainPanel();
++		FillRect(out, panel.position.x, panel.position.y, panel.size.width, panel.size.height, PAL16_GRAY + 3);
++		FillRect(out, panel.position.x, panel.position.y, panel.size.width, 2, PAL16_GRAY + 10);
++		return;
++	}
++#endif
+ 	DrawPanelBox(out, MakeSdlRect(0, sgbPlrTalkTbl + 16, GetMainPanel().size.width, GetMainPanel().size.height), GetMainPanel().position);
+ 	DrawInfoBox(out);
+ }
+ 
+ void DrawCtrlBtns(const Surface &out)
+ {
++#ifdef GH0ST
++	if (IsSmallScreen())
++		return;
++#endif
+ 	const Point mainPanelPosition = GetMainPanel().position;
+ 	for (int i = 0; i < 6; i++) {
+ 		if (!PanelButtons[i]) {
+@@ -946,6 +1013,10 @@ void ClearPanBtn()
+ 
+ void DoPanBtn()
+ {
++#ifdef GH0ST
++	if (IsSmallScreen())
++		return;
++#endif
+ 	const Point mainPanelPosition = GetMainPanel().position;
+ 
+ 	for (int i = 0; i < PanelButtonIndex; i++) {
+@@ -1164,6 +1235,10 @@ void FreeControlPan()
+ 
+ void DrawInfoBox(const Surface &out)
+ {
++#ifdef GH0ST
++	if (IsSmallScreen())
++		return; // PrintInfo draws it over the world instead
++#endif
+ 	DrawPanelBox(out, { 177, 62, InfoBoxSize.width, InfoBoxSize.height }, GetMainPanel().position + InfoBoxTopLeft);
+ 	if (!panelflag && !trigflag && pcursinvitem == -1 && pcursstashitem == StashStruct::EmptyCell && !spselflag) {
+ 		InfoString = {};
 diff --git a/Source/controls/input.h b/Source/controls/input.h
 index 1780cdfc..d5702425 100644
 --- a/Source/controls/input.h
@@ -227,7 +372,7 @@ index db35dbde..7aaafee5 100644
  	}
  #else
 diff --git a/Source/engine/render/scrollrt.cpp b/Source/engine/render/scrollrt.cpp
-index 0770bd5e..c43bdd38 100644
+index 0770bd5e..09e544af 100644
 --- a/Source/engine/render/scrollrt.cpp
 +++ b/Source/engine/render/scrollrt.cpp
 @@ -1670,7 +1670,25 @@ void DrawAndBlit()
@@ -253,7 +398,7 @@ index 0770bd5e..c43bdd38 100644
 +		drawInfoBox = false;
 +		drawCtrlPan = false;
 +		hgt = gnScreenHeight;
-+	} else if (gnScreenWidth > mainPanel.size.width || IsRedrawEverything()) {
++	} else if (IsSmallScreen() || gnScreenWidth > mainPanel.size.width || IsRedrawEverything()) {
  		drawHealth = true;
  		drawMana = true;
  		drawControlButtons = true;
@@ -263,12 +408,61 @@ index 0770bd5e..c43bdd38 100644
  
 +#ifdef GH0ST
 +	if (sidePanelOpen)
-+		FillRect(out, 0, gnViewportHeight, gnScreenWidth, gnScreenHeight - gnViewportHeight, 0);
++		FillRect(out, 0, gnViewportHeight, gnScreenWidth, gnScreenHeight - gnViewportHeight, PAL16_GRAY + 3);
 +#endif
 +
  	nthread_UpdateProgressToNextGameTick();
  
  	DrawView(out, ViewPosition);
+diff --git a/Source/inv.cpp b/Source/inv.cpp
+index dbd8608c..7f9d1d38 100644
+--- a/Source/inv.cpp
++++ b/Source/inv.cpp
+@@ -15,6 +15,9 @@
+ #include "engine/clx_sprite.hpp"
+ #include "engine/load_cel.hpp"
+ #include "engine/render/clx_render.hpp"
++#ifdef GH0ST
++#include "engine/render/primitive_render.hpp"
++#endif
+ #include "engine/render/text_render.hpp"
+ #include "engine/size.hpp"
+ #include "hwcursor.hpp"
+@@ -1153,10 +1156,32 @@ void DrawInvBelt(const Surface &out)
+ 
+ 	const Point mainPanelPosition = GetMainPanel().position;
+ 
+-	DrawPanelBox(out, { 205, 21, 232, 28 }, mainPanelPosition + Displacement { 205, 5 });
+-
+ 	Player &myPlayer = *InspectPlayer;
+ 
++#ifdef GH0ST
++	if (IsSmallScreen()) {
++		// The bar is one row: the slots sit on its stone, where they are
++		// clicked, with no belt art behind them.
++		for (int i = 0; i < MaxBeltItems; i++) {
++			const Rectangle &cell = InvRect[i + SLOTXY_BELT_FIRST];
++			const Point slot { cell.position.x + mainPanelPosition.x, cell.position.y + mainPanelPosition.y };
++			FillRect(out, slot.x, slot.y, cell.size.width, cell.size.height, PAL16_GRAY + 1);
++			FillRect(out, slot.x + 1, slot.y + 1, cell.size.width - 2, cell.size.height - 2, PAL16_GRAY + 8);
++
++			const Item &item = myPlayer.SpdList[i];
++			if (item.isEmpty())
++				continue;
++			const ClxSprite sprite = GetInvItemSprite(item._iCurs + CURSOR_FIRSTITEM);
++			if (pcursinvitem == i + INVITEM_BELT_FIRST && (ControlMode == ControlTypes::KeyboardAndMouse || invflag))
++				ClxDrawOutline(out, GetOutlineColor(item, true), slot, sprite);
++			DrawItem(item, out, slot, sprite);
++		}
++		return;
++	}
++#endif
++
++	DrawPanelBox(out, { 205, 21, 232, 28 }, mainPanelPosition + Displacement { 205, 5 });
++
+ 	for (int i = 0; i < MaxBeltItems; i++) {
+ 		if (myPlayer.SpdList[i].isEmpty()) {
+ 			continue;
 diff --git a/Source/platform/gh0st/gh0st.h b/Source/platform/gh0st/gh0st.h
 new file mode 100644
 index 00000000..ac5dd8c2

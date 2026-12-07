@@ -16,10 +16,15 @@ and dialogs keep their size and are tightened where a 340 row screen has
 no room: the main menu is one font step down, the hero screen moves its
 buttons up.
 
-The 640x340 screen has no room for both the 128 row main panel and the
-352 row side panels. While the inventory, the character sheet, the
-spellbook or the quests are open, the side panel covers the screen and the
-main panel is not drawn.
+The bottom bar is not the 640x128 art: it is 640x40 rows, one row of
+controls. A health bar, the belt and a mana bar, nothing else. The keys
+open every panel, so the bar carries no buttons. On the 320x170 panel the
+bar is 20 rows tall, and the world gets the other 150.
+
+The 640x340 screen has no room for both the bar and the 352 row side
+panels. While the inventory, the character sheet, the spellbook or the
+quests are open, the side panel covers the screen, the bar is not drawn,
+and the strip under the world is left in the bar's stone.
 
 ## What this is
 
@@ -140,8 +145,12 @@ The UI patches are in `port/0001-gh0st.patch`:
   up 75 rows.
 - `DiabloUI/selok.cpp`, `selyesno.cpp`: the buttons moved up 20 rows.
 - `control.cpp`: the side panels start at row 0 instead of a negative one.
-- `engine/render/scrollrt.cpp`: while a side panel is open, the main panel
-  is not drawn and the strip below the view is black.
+- `control.cpp`: the bar is 640x40 on a small screen, with the orbs
+  replaced by two bars (a level and its numbers) and no panel buttons.
+- `inv.cpp`: the belt is one row of slots on the bar's stone, drawn where
+  it is clicked.
+- `engine/render/scrollrt.cpp`: while a side panel is open, the bar is not
+  drawn and the strip below the view keeps the bar's stone.
 
 ## Testing on the device
 
