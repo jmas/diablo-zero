@@ -15,11 +15,12 @@ if [ -z "$game" ]; then
 fi
 
 if [ -z "$game" ]; then
-	n=$HOME/.local/state/gh0st/notify
+	# The shell makes this folder the one an app may write to.
+	n=$HOME/.local/state/gh0st/notify/diablo
 	mkdir -p "$n" 2>/dev/null || true
 	printf 'title=Diablo needs game data\nbody=Put DIABDAT.MPQ in ~/Games/Diablo\ntime=%s\ntone=warning\n' "$(date +%s)" \
-		> "$n/diablo.no-data.tmp" 2>/dev/null || true
-	mv "$n/diablo.no-data.tmp" "$n/diablo.no-data" 2>/dev/null || true
+		> "$n/no-data.tmp" 2>/dev/null || true
+	mv "$n/no-data.tmp" "$n/no-data" 2>/dev/null || true
 	exit 1
 fi
 
@@ -31,8 +32,11 @@ if [ -n "$GH0ST_SHELL_FD" ]; then
 	printf 'mouse\t1' >&"$GH0ST_SHELL_FD" 2>/dev/null || true
 fi
 
-config=${XDG_CONFIG_HOME:-$HOME/.config}/gh0st/diablo
-saves=${XDG_DATA_HOME:-$HOME/.local/share}/gh0st/diablo
+# The sandbox shows ~/.config/gh0st and ~/.local/share/gh0st read-only: that
+# is the shell's own, and other apps'. An app's own data lives beside them,
+# named for the app.
+config=${XDG_CONFIG_HOME:-$HOME/.config}/gh0st-diablo
+saves=${XDG_DATA_HOME:-$HOME/.local/share}/gh0st-diablo
 mkdir -p "$config" "$saves" 2>/dev/null || true
 
 # The settings this panel needs, written once. A player's later changes to the

@@ -161,9 +161,13 @@ dark: `echo 255 | sudo tee /sys/class/backlight/backlight/brightness`.
 
 ## Saves and settings
 
-- Settings: `~/.config/gh0st/diablo/diablo.ini`, written once from the
+- Settings: `~/.config/gh0st-diablo/diablo.ini`, written once from the
   default in `port/diablo.ini`, then the game's own menu owns it.
-- Saves: `~/.local/share/gh0st/diablo/`.
+- Saves: `~/.local/share/gh0st-diablo/`.
+
+Not under `~/.config/gh0st` or `~/.local/share/gh0st`: those are the
+shell's own, and the sandbox shows them read-only. An app's data sits
+beside them, named after it.
 
 The shell closes an app with SIGTERM. Save first: Esc, then Save Game, or
 Fn+2.

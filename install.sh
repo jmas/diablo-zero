@@ -26,7 +26,7 @@ sudo install -m 644 "$here/out/diablo.desktop" \
 sudo install -m 644 "$here/out/diablo.png" \
 	/usr/share/APPLaunch/share/images/diablo.png
 
-if ! ls "$HOME/Games/Diablo"/*.mpq "$HOME/.local/share/gh0st/diablo"/*.mpq >/dev/null 2>&1; then
+if ! ls "$HOME/Games/Diablo"/*.mpq "$HOME/.local/share/gh0st-diablo"/*.mpq >/dev/null 2>&1; then
 	echo
 	echo "No game data yet. Copy DIABDAT.MPQ from a retail or GOG Diablo"
 	echo "install to ~/Games/Diablo/ (see README.md), or the free"
