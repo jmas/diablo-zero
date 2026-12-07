@@ -86,6 +86,10 @@ def main():
                 emit(fd, EV_REL, REL["y"], int(parts[2]))
             elif cmd == "wheel":
                 emit(fd, EV_REL, REL["wheel"], int(parts[1]))
+            elif cmd == "down":
+                emit(fd, EV_KEY, BUTTONS[parts[1].lower()], 1)
+            elif cmd == "up":
+                emit(fd, EV_KEY, BUTTONS[parts[1].lower()], 0)
             elif cmd == "click":
                 code = BUTTONS[parts[1].lower()]
                 emit(fd, EV_KEY, code, 1)

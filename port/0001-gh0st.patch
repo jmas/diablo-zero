@@ -48,7 +48,7 @@ index a51fc12f..54fd2c30 100644
    list(APPEND libdevilutionx_SRCS utils/sdl2_to_1_2_backports.cpp)
    if(APPLE)
 diff --git a/Source/DiabloUI/hero/selhero.cpp b/Source/DiabloUI/hero/selhero.cpp
-index b56db8ed..7204f743 100644
+index b56db8ed..f07a40f9 100644
 --- a/Source/DiabloUI/hero/selhero.cpp
 +++ b/Source/DiabloUI/hero/selhero.cpp
 @@ -147,11 +147,13 @@ bool SelheroListDeleteYesNo()
@@ -56,7 +56,7 @@ index b56db8ed..7204f743 100644
  {
  	const Point uiPosition = GetUIRectangle().position;
 +	// A 340 row screen has less room below the portrait.
-+	const int smallY = IsSmallScreen() ? -75 : 0;
++	const int smallY = IsSmallScreen() ? -145 : 0;
  
  	if (static_cast<std::size_t>(value) == selhero_SaveCount) {
  		vecSelDlgItems.clear();
@@ -106,7 +106,7 @@ index b56db8ed..7204f743 100644
  
  		UiInitList(SelheroLoadFocus, SelheroLoadSelect, selhero_List_Init, vecSelDlgItems, true);
 diff --git a/Source/DiabloUI/mainmenu.cpp b/Source/DiabloUI/mainmenu.cpp
-index 2bcdf0f2..78310468 100644
+index 2bcdf0f2..cff2d5e2 100644
 --- a/Source/DiabloUI/mainmenu.cpp
 +++ b/Source/DiabloUI/mainmenu.cpp
 @@ -62,7 +62,11 @@ void MainmenuLoad(const char *name)
@@ -116,14 +116,14 @@ index 2bcdf0f2..78310468 100644
 -	vecMainMenuDialog.push_back(std::make_unique<UiList>(vecMenuItems, vecMenuItems.size(), uiPosition.x + 64, (uiPosition.y + 192), 510, 43, UiFlags::FontSize42 | UiFlags::ColorUiGold | UiFlags::AlignCenter, 5));
 +	const bool compact = IsSmallScreen();
 +	vecMainMenuDialog.push_back(std::make_unique<UiList>(vecMenuItems, vecMenuItems.size(), uiPosition.x + 64,
-+	    (uiPosition.y + (compact ? 200 : 192)), 510, compact ? 32 : 43,
++	    (uiPosition.y + (compact ? 168 : 192)), 510, compact ? 28 : 43,
 +	    static_cast<UiFlags>(compact ? UiFlags::FontSize30 : UiFlags::FontSize42) | UiFlags::ColorUiGold | UiFlags::AlignCenter,
-+	    compact ? 2 : 5));
++	    compact ? 0 : 5));
  
  	SDL_Rect rect2 = { 17, (Sint16)(gnScreenHeight - 36), 605, 21 };
  	vecMainMenuDialog.push_back(std::make_unique<UiArtText>(name, rect2, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark));
 diff --git a/Source/DiabloUI/selok.cpp b/Source/DiabloUI/selok.cpp
-index 131722b8..3fa8c0f3 100644
+index 131722b8..4e00d42b 100644
 --- a/Source/DiabloUI/selok.cpp
 +++ b/Source/DiabloUI/selok.cpp
 @@ -69,7 +69,7 @@ void UiSelOkDialog(const char *title, const char *body, bool background)
@@ -131,12 +131,12 @@ index 131722b8..3fa8c0f3 100644
  
  	vecSelOkDialogItems.push_back(std::make_unique<UiListItem>(_("OK"), 0));
 -	vecSelOkDialog.push_back(std::make_unique<UiList>(vecSelOkDialogItems, 1, uiPosition.x + 230, (uiPosition.y + 390), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
-+	vecSelOkDialog.push_back(std::make_unique<UiList>(vecSelOkDialogItems, 1, uiPosition.x + 230, (uiPosition.y + (IsSmallScreen() ? 370 : 390)), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
++	vecSelOkDialog.push_back(std::make_unique<UiList>(vecSelOkDialogItems, 1, uiPosition.x + 230, (uiPosition.y + (IsSmallScreen() ? 300 : 390)), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
  
  	CopyUtf8(dialogText, WordWrapString(body, MESSAGE_WIDTH, GameFont24), sizeof(dialogText));
  
 diff --git a/Source/DiabloUI/selyesno.cpp b/Source/DiabloUI/selyesno.cpp
-index 7ff62982..25cad5ac 100644
+index 7ff62982..99b4bb49 100644
 --- a/Source/DiabloUI/selyesno.cpp
 +++ b/Source/DiabloUI/selyesno.cpp
 @@ -56,7 +56,7 @@ bool UiSelHeroYesNoDialog(const char *title, const char *body)
@@ -144,12 +144,12 @@ index 7ff62982..25cad5ac 100644
  	vecSelYesNoDialogItems.push_back(std::make_unique<UiListItem>(_("Yes"), 0));
  	vecSelYesNoDialogItems.push_back(std::make_unique<UiListItem>(_("No"), 1));
 -	vecSelYesNoDialog.push_back(std::make_unique<UiList>(vecSelYesNoDialogItems, vecSelYesNoDialogItems.size(), uiPosition.x + 230, (uiPosition.y + 390), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
-+	vecSelYesNoDialog.push_back(std::make_unique<UiList>(vecSelYesNoDialogItems, vecSelYesNoDialogItems.size(), uiPosition.x + 230, (uiPosition.y + (IsSmallScreen() ? 370 : 390)), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
++	vecSelYesNoDialog.push_back(std::make_unique<UiList>(vecSelYesNoDialogItems, vecSelYesNoDialogItems.size(), uiPosition.x + 230, (uiPosition.y + (IsSmallScreen() ? 300 : 390)), 180, 35, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
  
  	CopyUtf8(selyesno_confirmationMessage, WordWrapString(body, MESSAGE_WIDTH, GameFont24), sizeof(selyesno_confirmationMessage));
  
 diff --git a/Source/control.cpp b/Source/control.cpp
-index f198dbe9..cf1d1c26 100644
+index f198dbe9..2332df2a 100644
 --- a/Source/control.cpp
 +++ b/Source/control.cpp
 @@ -5,6 +5,10 @@
@@ -163,18 +163,20 @@ index f198dbe9..cf1d1c26 100644
  #include <algorithm>
  #include <array>
  #include <cstddef>
-@@ -262,6 +266,18 @@ void PrintInfo(const Surface &out)
+@@ -262,6 +266,20 @@ void PrintInfo(const Surface &out)
  	if (talkflag)
  		return;
  
 +#ifdef GH0ST
 +	if (IsSmallScreen()) {
-+		// Over the last rows of the world, just above the bar, like a tooltip.
-+		const Rectangle area { { 0, GetMainPanel().position.y - 34 }, { 640, 30 } };
-+		if (!InfoString.str().empty()) {
-+			FillRect(out, 110, area.position.y, 420, area.size.height, 0);
-+			DrawString(out, InfoString, area, { InfoColor | UiFlags::AlignCenter | UiFlags::VerticalCenter, 2 });
-+		}
++		// Over the last rows of the world, just above the bar, like a tooltip:
++		// as tall as the lines it holds, up to four of them.
++		constexpr int LineHeight = 13;
++		const int lines = std::min(4, 1 + static_cast<int>(std::count(InfoString.str().begin(), InfoString.str().end(), '\n')));
++		const int tall = lines * LineHeight + 6;
++		const Rectangle area { { 0, GetMainPanel().position.y - tall - 4 }, { 640, tall } };
++		FillRect(out, 110, area.position.y, 420, area.size.height, 0);
++		DrawString(out, InfoString, area, { InfoColor | UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::KerningFitSpacing, 2, LineHeight });
 +		return;
 +	}
 +#endif
@@ -182,7 +184,7 @@ index f198dbe9..cf1d1c26 100644
  	const int space[] = { 18, 12, 6, 3, 0 };
  	Rectangle infoArea { GetMainPanel().position + InfoBoxTopLeft, InfoBoxSize };
  
-@@ -653,12 +669,21 @@ bool IsLevelUpButtonVisible()
+@@ -653,12 +671,21 @@ bool IsLevelUpButtonVisible()
  
  void CalculatePanelAreas()
  {
@@ -205,7 +207,7 @@ index f198dbe9..cf1d1c26 100644
  	LeftPanel = {
  		{ 0, 0 },
  		SidePanelSize
-@@ -675,7 +700,7 @@ void CalculatePanelAreas()
+@@ -675,7 +702,7 @@ void CalculatePanelAreas()
  			LeftPanel.position.x = (gnScreenWidth - LeftPanel.size.width - RightPanel.size.width - MainPanel.size.width) / 2;
  		}
  	}
@@ -214,7 +216,7 @@ index f198dbe9..cf1d1c26 100644
  
  	if (ControlMode == ControlTypes::VirtualGamepad) {
  		RightPanel.position.x = gnScreenWidth / 2;
-@@ -798,14 +823,47 @@ void DrawManaFlaskUpper(const Surface &out)
+@@ -798,14 +825,47 @@ void DrawManaFlaskUpper(const Surface &out)
  	DrawFlaskUpper(out, *pManaBuff, ManaFlaskUpperOffset, MyPlayer->_pManaPer);
  }
  
@@ -262,7 +264,7 @@ index f198dbe9..cf1d1c26 100644
  	constexpr int ManaFlaskLowerOffeset = 464;
  	DrawFlaskLower(out, *pManaBuff, ManaFlaskLowerOffeset, MyPlayer->_pManaPer);
  }
-@@ -910,12 +968,28 @@ void InitControlPan()
+@@ -910,12 +970,30 @@ void InitControlPan()
  
  void DrawCtrlPan(const Surface &out)
  {
@@ -275,6 +277,8 @@ index f198dbe9..cf1d1c26 100644
 +		FillRect(out, panel.position.x, panel.position.y, panel.size.width, 1, PAL16_GRAY + 1);
 +		FillRect(out, panel.position.x, panel.position.y + 1, panel.size.width, 1, PAL16_GRAY + 10);
 +		FillRect(out, panel.position.x, panel.position.y + panel.size.height - 1, panel.size.width, 1, PAL16_GRAY + 12);
++		// It draws nothing itself here, but it builds the text and clears it.
++		DrawInfoBox(out);
 +		return;
 +	}
 +#endif
@@ -291,7 +295,7 @@ index f198dbe9..cf1d1c26 100644
  	const Point mainPanelPosition = GetMainPanel().position;
  	for (int i = 0; i < 6; i++) {
  		if (!PanelButtons[i]) {
-@@ -946,6 +1020,10 @@ void ClearPanBtn()
+@@ -946,6 +1024,10 @@ void ClearPanBtn()
  
  void DoPanBtn()
  {
@@ -302,17 +306,21 @@ index f198dbe9..cf1d1c26 100644
  	const Point mainPanelPosition = GetMainPanel().position;
  
  	for (int i = 0; i < PanelButtonIndex; i++) {
-@@ -1164,6 +1242,10 @@ void FreeControlPan()
+@@ -1164,7 +1246,13 @@ void FreeControlPan()
  
  void DrawInfoBox(const Surface &out)
  {
+-	DrawPanelBox(out, { 177, 62, InfoBoxSize.width, InfoBoxSize.height }, GetMainPanel().position + InfoBoxTopLeft);
 +#ifdef GH0ST
-+	if (IsSmallScreen())
-+		return; // PrintInfo draws it over the world instead
++	// The bar has no room for the box; PrintInfo draws the text over the
++	// last rows of the world instead. The logic below still has to run: it
++	// builds the text and clears it.
++	if (!IsSmallScreen())
 +#endif
- 	DrawPanelBox(out, { 177, 62, InfoBoxSize.width, InfoBoxSize.height }, GetMainPanel().position + InfoBoxTopLeft);
++		DrawPanelBox(out, { 177, 62, InfoBoxSize.width, InfoBoxSize.height }, GetMainPanel().position + InfoBoxTopLeft);
  	if (!panelflag && !trigflag && pcursinvitem == -1 && pcursstashitem == StashStruct::EmptyCell && !spselflag) {
  		InfoString = {};
+ 		InfoColor = UiFlags::ColorWhite;
 diff --git a/Source/controls/input.h b/Source/controls/input.h
 index 1780cdfc..d5702425 100644
 --- a/Source/controls/input.h
@@ -1219,11 +1227,61 @@ index 00000000..daae9284
 +}
 +
 +} // namespace devilution
+diff --git a/Source/stores.cpp b/Source/stores.cpp
+index eaa520e2..c2d16ff7 100644
+--- a/Source/stores.cpp
++++ b/Source/stores.cpp
+@@ -2278,11 +2278,27 @@ void DrawSLine(const Surface &out, int sy)
+ 		width -= SidePanelSize.width;
+ 	}
+ 
+-	uint8_t *src = out.at(uiPosition.x + sx, uiPosition.y + 25);
+-	uint8_t *dst = out.at(uiPosition.x + sx, sy);
++	// The UI rect is centered, so on a screen shorter than 480 rows its top
++	// is negative and these three rows can land outside the backbuffer, where
++	// `at` hands back a pointer before it. Copy only the rows that are there.
++	int x = uiPosition.x + sx;
++	if (x < 0) {
++		width += x;
++		x = 0;
++	}
++	if (x + width > out.w())
++		width = out.w() - x;
++	if (width <= 0)
++		return;
+ 
+-	for (int i = 0; i < 3; i++, src += out.pitch(), dst += out.pitch())
+-		memcpy(dst, src, width);
++	const int srcTop = uiPosition.y + 25;
++	for (int i = 0; i < 3; i++) {
++		const int dstY = sy + i;
++		const int srcY = srcTop + i;
++		if (dstY < 0 || dstY >= out.h() || srcY < 0 || srcY >= out.h())
++			continue;
++		memcpy(out.at(x, dstY), out.at(x, srcY), width);
++	}
+ }
+ 
+ void DrawSTextHelp()
 diff --git a/Source/utils/display.cpp b/Source/utils/display.cpp
-index 52d45b05..eb141509 100644
+index 52d45b05..570665cc 100644
 --- a/Source/utils/display.cpp
 +++ b/Source/utils/display.cpp
-@@ -263,6 +263,10 @@ bool IsFullScreen()
+@@ -172,8 +172,12 @@ SDL_DisplayMode GetNearestDisplayMode(Size preferredSize)
+ void CalculateUIRectangle()
+ {
+ 	constexpr Size UISize { 640, 480 };
++	// A screen smaller than the UI centres it, which puts its top above the
++	// screen. Some drawing code clips a positive offset but not a negative
++	// one (stores.cpp, minitext.cpp), so the rect starts at the screen's own
++	// corner instead and the far side is the one that is cut.
+ 	UIRectangle = {
+-		{ (gnScreenWidth - UISize.width) / 2, (gnScreenHeight - UISize.height) / 2 },
++		{ std::max(0, (gnScreenWidth - UISize.width) / 2), std::max(0, (gnScreenHeight - UISize.height) / 2) },
+ 		UISize
+ 	};
+ }
+@@ -263,6 +267,10 @@ bool IsFullScreen()
  
  bool SpawnWindow(const char *lpWindowName)
  {
@@ -1234,7 +1292,7 @@ index 52d45b05..eb141509 100644
  #ifdef __vita__
  	scePowerSetArmClockFrequency(444);
  #endif
-@@ -357,6 +361,11 @@ bool SpawnWindow(const char *lpWindowName)
+@@ -357,6 +365,11 @@ bool SpawnWindow(const char *lpWindowName)
  		ErrSdl();
  	}
  

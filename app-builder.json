@@ -1,6 +1,6 @@
 {
   "package_name": "diablo-zero",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "app_name": "Diablo Zero",
   "bin_name": "diablo-zero",
   "description": "Diablo and Hellfire on the Cardputer Zero panel",
