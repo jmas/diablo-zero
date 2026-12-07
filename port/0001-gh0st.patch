@@ -149,7 +149,7 @@ index 7ff62982..25cad5ac 100644
  	CopyUtf8(selyesno_confirmationMessage, WordWrapString(body, MESSAGE_WIDTH, GameFont24), sizeof(selyesno_confirmationMessage));
  
 diff --git a/Source/control.cpp b/Source/control.cpp
-index f198dbe9..c6a0671d 100644
+index f198dbe9..cf1d1c26 100644
 --- a/Source/control.cpp
 +++ b/Source/control.cpp
 @@ -5,6 +5,10 @@
@@ -214,21 +214,24 @@ index f198dbe9..c6a0671d 100644
  
  	if (ControlMode == ControlTypes::VirtualGamepad) {
  		RightPanel.position.x = gnScreenWidth / 2;
-@@ -798,14 +823,42 @@ void DrawManaFlaskUpper(const Surface &out)
+@@ -798,14 +823,47 @@ void DrawManaFlaskUpper(const Surface &out)
  	DrawFlaskUpper(out, *pManaBuff, ManaFlaskUpperOffset, MyPlayer->_pManaPer);
  }
  
 +#ifdef GH0ST
 +/** A bar where the orb was: 188 rows wide, in the strip at the screen's foot. */
-+void DrawCompactBar(const Surface &out, int x, int per, const std::string &text, uint8_t fill)
++void DrawCompactBar(const Surface &out, int x, int per, const std::string &text, uint8_t empty, uint8_t fill, uint8_t lit)
 +{
 +	const Rectangle frame { { x, GetMainPanel().position.y + 8 }, { 180, 24 } };
++	// A dark edge, a lit edge inside it, then the level on a dark track.
 +	FillRect(out, frame.position.x, frame.position.y, frame.size.width, frame.size.height, PAL16_GRAY + 1);
-+	FillRect(out, frame.position.x + 2, frame.position.y + 2, frame.size.width - 4, frame.size.height - 4, PAL16_GRAY + 9);
++	FillRect(out, frame.position.x + 1, frame.position.y + 1, frame.size.width - 2, frame.size.height - 2, PAL16_GRAY + 12);
++	FillRect(out, frame.position.x + 2, frame.position.y + 2, frame.size.width - 4, frame.size.height - 4, empty);
 +	// _pHPPer and _pManaPer run to 80, as the flasks did.
 +	const int wide = (frame.size.width - 4) * per / 80;
 +	if (wide > 0) {
 +		FillRect(out, frame.position.x + 2, frame.position.y + 2, wide, frame.size.height - 4, fill);
++		FillRect(out, frame.position.x + 2, frame.position.y + 2, wide, 1, lit);
 +	}
 +	DrawString(out, text, frame, { UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::ColorWhite, 1 });
 +}
@@ -238,7 +241,8 @@ index f198dbe9..c6a0671d 100644
  {
 +#ifdef GH0ST
 +	if (IsSmallScreen()) {
-+		DrawCompactBar(out, 4, MyPlayer->_pHPPer, StrCat(MyPlayer->_pHitPoints >> 6, "/", MyPlayer->_pMaxHP >> 6), PAL16_RED + 12);
++		DrawCompactBar(out, 4, MyPlayer->_pHPPer, StrCat(MyPlayer->_pHitPoints >> 6, "/", MyPlayer->_pMaxHP >> 6),
++		    PAL16_RED + 14, PAL16_RED + 9, PAL16_RED + 4);
 +		return;
 +	}
 +#endif
@@ -250,14 +254,15 @@ index f198dbe9..c6a0671d 100644
  {
 +#ifdef GH0ST
 +	if (IsSmallScreen()) {
-+		DrawCompactBar(out, 456, MyPlayer->_pManaPer, StrCat(MyPlayer->_pMana >> 6, "/", MyPlayer->_pMaxMana >> 6), PAL16_BLUE + 6);
++		DrawCompactBar(out, 456, MyPlayer->_pManaPer, StrCat(MyPlayer->_pMana >> 6, "/", MyPlayer->_pMaxMana >> 6),
++		    PAL16_BLUE + 14, PAL16_BLUE + 8, PAL16_BLUE + 3);
 +		return;
 +	}
 +#endif
  	constexpr int ManaFlaskLowerOffeset = 464;
  	DrawFlaskLower(out, *pManaBuff, ManaFlaskLowerOffeset, MyPlayer->_pManaPer);
  }
-@@ -910,12 +963,26 @@ void InitControlPan()
+@@ -910,12 +968,28 @@ void InitControlPan()
  
  void DrawCtrlPan(const Surface &out)
  {
@@ -266,8 +271,10 @@ index f198dbe9..c6a0671d 100644
 +		// Plain stone instead of the 640x128 art: it is a third of the height
 +		// and the art's orbs and borders no longer sit where they were.
 +		const Rectangle &panel = GetMainPanel();
-+		FillRect(out, panel.position.x, panel.position.y, panel.size.width, panel.size.height, PAL16_GRAY + 3);
-+		FillRect(out, panel.position.x, panel.position.y, panel.size.width, 2, PAL16_GRAY + 10);
++		FillRect(out, panel.position.x, panel.position.y, panel.size.width, panel.size.height, PAL16_GRAY + 4);
++		FillRect(out, panel.position.x, panel.position.y, panel.size.width, 1, PAL16_GRAY + 1);
++		FillRect(out, panel.position.x, panel.position.y + 1, panel.size.width, 1, PAL16_GRAY + 10);
++		FillRect(out, panel.position.x, panel.position.y + panel.size.height - 1, panel.size.width, 1, PAL16_GRAY + 12);
 +		return;
 +	}
 +#endif
@@ -284,7 +291,7 @@ index f198dbe9..c6a0671d 100644
  	const Point mainPanelPosition = GetMainPanel().position;
  	for (int i = 0; i < 6; i++) {
  		if (!PanelButtons[i]) {
-@@ -946,6 +1013,10 @@ void ClearPanBtn()
+@@ -946,6 +1020,10 @@ void ClearPanBtn()
  
  void DoPanBtn()
  {
@@ -295,7 +302,7 @@ index f198dbe9..c6a0671d 100644
  	const Point mainPanelPosition = GetMainPanel().position;
  
  	for (int i = 0; i < PanelButtonIndex; i++) {
-@@ -1164,6 +1235,10 @@ void FreeControlPan()
+@@ -1164,6 +1242,10 @@ void FreeControlPan()
  
  void DrawInfoBox(const Surface &out)
  {
@@ -415,7 +422,7 @@ index 0770bd5e..09e544af 100644
  
  	DrawView(out, ViewPosition);
 diff --git a/Source/inv.cpp b/Source/inv.cpp
-index dbd8608c..7f9d1d38 100644
+index dbd8608c..d93b6ce7 100644
 --- a/Source/inv.cpp
 +++ b/Source/inv.cpp
 @@ -15,6 +15,9 @@
@@ -428,7 +435,7 @@ index dbd8608c..7f9d1d38 100644
  #include "engine/render/text_render.hpp"
  #include "engine/size.hpp"
  #include "hwcursor.hpp"
-@@ -1153,10 +1156,32 @@ void DrawInvBelt(const Surface &out)
+@@ -1153,10 +1156,38 @@ void DrawInvBelt(const Surface &out)
  
  	const Point mainPanelPosition = GetMainPanel().position;
  
@@ -443,16 +450,22 @@ index dbd8608c..7f9d1d38 100644
 +		for (int i = 0; i < MaxBeltItems; i++) {
 +			const Rectangle &cell = InvRect[i + SLOTXY_BELT_FIRST];
 +			const Point slot { cell.position.x + mainPanelPosition.x, cell.position.y + mainPanelPosition.y };
-+			FillRect(out, slot.x, slot.y, cell.size.width, cell.size.height, PAL16_GRAY + 1);
++			FillRect(out, slot.x, slot.y, cell.size.width, cell.size.height, PAL16_GRAY + 12);
 +			FillRect(out, slot.x + 1, slot.y + 1, cell.size.width - 2, cell.size.height - 2, PAL16_GRAY + 8);
++			FillRect(out, slot.x + 1, slot.y + 1, cell.size.width - 2, 1, PAL16_GRAY + 13);
 +
 +			const Item &item = myPlayer.SpdList[i];
 +			if (item.isEmpty())
 +				continue;
++			// Item sprites are drawn from their bottom edge.
++			const Point itemPos { slot.x, slot.y + cell.size.height };
 +			const ClxSprite sprite = GetInvItemSprite(item._iCurs + CURSOR_FIRSTITEM);
 +			if (pcursinvitem == i + INVITEM_BELT_FIRST && (ControlMode == ControlTypes::KeyboardAndMouse || invflag))
-+				ClxDrawOutline(out, GetOutlineColor(item, true), slot, sprite);
-+			DrawItem(item, out, slot, sprite);
++				ClxDrawOutline(out, GetOutlineColor(item, true), itemPos, sprite);
++			DrawItem(item, out, itemPos, sprite);
++			if (item.isUsable() && item._itype != ItemType::Gold) {
++				DrawString(out, StrCat(i + 1), { itemPos - Displacement { 0, 12 }, InventorySlotSizeInPixels }, { UiFlags::ColorWhite | UiFlags::AlignRight });
++			}
 +		}
 +		return;
 +	}

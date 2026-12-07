@@ -148,7 +148,8 @@ The UI patches are in `port/0001-gh0st.patch`:
 - `control.cpp`: the bar is 640x40 on a small screen, with the orbs
   replaced by two bars (a level and its numbers) and no panel buttons.
 - `inv.cpp`: the belt is one row of slots on the bar's stone, drawn where
-  it is clicked.
+  it is clicked. Item sprites are drawn from their bottom edge, so the
+  icon's point is the cell's foot, not its top.
 - `engine/render/scrollrt.cpp`: while a side panel is open, the bar is not
   drawn and the strip below the view keeps the bar's stone.
 
